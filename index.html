@@ -204,6 +204,14 @@ button.elo{background:none;border:0;padding:0;text-decoration:underline;text-dec
 
 /* fechamento */
 .fecho{padding-block:0 clamp(56px,7vw,96px);overflow:hidden}
+#qContato:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:start}
+#qContato h1{margin-bottom:18px}
+#qContato form{display:grid;gap:8px}
+#qContato label{font-weight:600}
+#qContato input:not([type=checkbox]){font:inherit;color:inherit;width:100%;min-height:52px;padding:10px 16px;border:1.5px solid var(--carvao);border-radius:14px;background:var(--claro);margin-bottom:10px}
+#qContato .qAceite{display:flex;gap:12px;align-items:flex-start;font-weight:400;padding-block:6px}
+.qAceite input{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:var(--laranja)}
+#qContato .botao{margin-top:12px}
 .rede{height:clamp(200px,51.5vw,640px);margin-bottom:24px;--traco:6}
 .fecho .dentro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:end}
 .fecho h2{font-size:clamp(2.5rem,6vw,5.2rem);line-height:1.02}
@@ -218,7 +226,7 @@ footer .simbolo{fill:#E58A44}
   .topo nav a:not(.botao){display:none}
 }
 @media(max-width:820px){
-  .qTopo,.qDuas,.qNos,.qConvite{grid-template-columns:minmax(0,1fr)}
+  .qTopo,.qDuas,.qNos,.qConvite,#qContato:not([hidden]){grid-template-columns:minmax(0,1fr)}
   #qFio{height:104px;--traco:3.5}
   .chao,.manifesto .dentro,.teste .dentro,.quem .dentro,.duvidas .dentro,.fecho .dentro{grid-template-columns:minmax(0,1fr)}
   .abertura{display:flex;flex-direction:column}
@@ -303,7 +311,7 @@ footer .simbolo{fill:#E58A44}
       <div class="opcoes" id="opcoes" role="group" aria-label="Sua resposta"></div>
       <p class="leitura" id="leitura" aria-live="polite"></p>
       <a class="botao" href="#diagnostico">Fazer o diagnóstico completo</a>
-      <p style="margin-top:12px">Leva uns dois minutos e não pede e-mail.</p>
+      <p style="margin-top:12px">Leva uns dois minutos.</p>
     </div>
   </div>
 </section>
@@ -362,6 +370,18 @@ footer .simbolo{fill:#E58A44}
       <svg class="fio" id="qFio" aria-hidden="true"><path class="solta"/><path/><path/></svg>
       <div id="qCartao"><p id="qConta"></p><h1 id="qTexto" tabindex="-1"></h1><div class="opcoes" id="qOpcoes"></div></div>
       <button class="elo" id="qVoltar" type="button">Voltar</button>
+    </section>
+    <section id="qContato" hidden>
+      <div><h1 id="qOla" tabindex="-1">Antes de começar, quem é você?</h1><p>Assim a gente entende o seu resultado e sabe com quem falar. Depois são nove perguntas rápidas.</p></div>
+      <form id="qForm">
+        <label for="qNome">Seu nome</label><input id="qNome" name="nome" autocomplete="name" maxlength="80" pattern=".*\S.*" title="Escreva o seu nome" required>
+        <label for="qCargo">Seu cargo</label><input id="qCargo" name="cargo" autocomplete="organization-title" maxlength="80" pattern=".*\S.*" title="Escreva o seu cargo" required>
+        <label for="qNegocio">Nome da empresa</label><input id="qNegocio" name="negocio" autocomplete="organization" maxlength="80" pattern=".*\S.*" title="Escreva o nome da empresa" required>
+        <label for="qFone">WhatsApp com DDD</label><input id="qFone" name="whatsapp" type="tel" autocomplete="tel" maxlength="20" pattern="[0-9 \(\)+\-]{10,20}" title="Número com DDD, por exemplo 11 91234-5678" required>
+        <label class="qAceite"><input type="checkbox" name="autorizou" required><span>Autorizo a ProjetIQ a guardar meus dados com as respostas do quiz e a me chamar no WhatsApp.</span></label>
+        <button class="botao" type="submit">Começar o quiz</button>
+        <p class="miudo">Usamos só para falar sobre o seu diagnóstico. Para apagar seus dados, é só pedir no nosso WhatsApp.</p>
+      </form>
     </section>
     <section id="qResultado" hidden></section>
   </div>
@@ -660,11 +680,20 @@ function escolha(caixa,itens,ini,ao){
 let publico='marketing';
 escolha($('publico'),PUBLICOS,'marketing',(k,mao)=>{publico=k;if(mao)NOVO.publico=true;document.querySelectorAll('[data-dor]').forEach(p=>p.textContent=NOS.find(n=>n.id===p.dataset.dor)[k]);});
 
+/* Endereço da planilha (Apps Script, termina em /exec). Vazio: o quiz não pede identificação nem grava nada. */
+const REGISTRO='https://script.google.com/macros/s/AKfycbz9SUPS2x8iR_6L1xnlXKcsyEkpSaXkP0cpPrzVDe2_54X2g-8UbGpX4E-amnWx47COgw/exec';
+
 const QUIZ=(()=>{
+let codigo=crypto.randomUUID(),gravado='',pessoa=null;
+function registrar(){
+  const agora=codigo+empresa+respostas+JSON.stringify(pessoa);if(!REGISTRO||agora===gravado)return;
+  gravado=agora;const corpo=JSON.stringify({id:codigo,empresa,respostas:respostas.slice(1),pessoa});
+  (function enviar(n){fetch(REGISTRO,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:corpo}).then(r=>r.json()).then(r=>{if(!r.ok)throw 0;}).catch(()=>{if(gravado!==agora)return;n<3?setTimeout(()=>{if(gravado===agora)enviar(n+1);},2000*n):gravado='';});})(1);
+}
 const MAX=6,etapas=[{publico:true,texto:'Qual destas opções descreve melhor a sua empresa?',opcoes:Object.values(EMPRESAS).map(p=>p.nome)},...PERGUNTAS];
 let empresa=null,respostas=[],passo=0,travado=false,espera=0,aberto=false,volta=0;
 const forcas=etapas.map(()=>1),TAM=[.72,1,.6,.92,.78,1,.66,.86,.7];
-const caixa=$('diagnostico'),tela=n=>{caixa.dataset.tela=n;$('qPergunta').hidden=n!=='pergunta';$('qResultado').hidden=n!=='resultado';scrollTo({top:0,behavior:'instant'});contato(n==='resultado');};
+const caixa=$('diagnostico'),tela=n=>{caixa.dataset.tela=n;$('qPergunta').hidden=n!=='pergunta';$('qResultado').hidden=n!=='resultado';$('qContato').hidden=n!=='contato';scrollTo({top:0,behavior:'instant'});contato(n==='resultado');};
 /* No resultado, o "Conversar" do topo leva o diagnóstico junto. */
 const topoZap=document.querySelector('.topo .botao'),contato=com=>{topoZap.href=com?$('qZap').href:'#conversa';com?(topoZap.target='_blank',topoZap.rel='noopener'):(topoZap.removeAttribute('target'),topoZap.removeAttribute('rel'));};
 const entrar=el=>{el.classList.remove('entra');void el.offsetWidth;el.classList.add('entra');};
@@ -688,6 +717,7 @@ function progresso(){
   svg.children[2].setAttribute('d',`M${fim-11} ${m-11}L${fim} ${m}L${fim-11} ${m+11}`);
 }
 function pergunta(){
+  if(REGISTRO&&!pessoa){tela('contato');entrar($('qContato'));$('qOla').focus({preventScroll:true});return;}
   tela('pergunta');const e=etapas[passo];
   $('qConta').textContent=`${passo+1} de ${etapas.length}`;$('qTexto').textContent=qual(e);
   $('qOpcoes').replaceChildren(...e.opcoes.map((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',respostas[passo]===i);b.onclick=()=>responder(i);return b;}));
@@ -718,11 +748,12 @@ function resultado(){
     <div class="qNos"><h2>${bem?'Os quatro nós, um a um':'Os outros três nós'}</h2><div>${(bem?ordem:ordem.slice(1)).map(k=>`<details><summary><span>${AREAS[k].nome}<small>${notas[k]} de ${MAX}, ${estado(notas[k])}</small></span>${LACO}</summary><div class="qCorpo">${leituras(k)}${notas[k]<5?`<h3>Para começar a soltar</h3>${passos(k)}${ajuda(k)}`:''}</div></details>`).join('')}</div></div>
     <div class="qConvite escuro"><h2>${bem?'Vai crescer? Vamos conversar antes.':'Você não precisa soltar esse nó sozinho.'}</h2><div><p>Mande seu resultado para a ProjetIQ no WhatsApp. A conversa é gratuita e sem compromisso.</p>
     <a class="botao" id="qZap" target="_blank" rel="noopener" href="https://wa.me/551151928178?text=${encodeURIComponent(msg)}">Enviar resultado no WhatsApp</a>
-    <p class="miudo">A mensagem já vai escrita e você pode editar antes de enviar. Este quiz não guarda as suas respostas.</p></div></div>
+    <p class="miudo">A mensagem já vai escrita e você pode editar antes de enviar.${REGISTRO?'':' Este quiz não guarda as suas respostas.'}</p></div></div>
     <div class="acoes"><button class="elo" type="button" id="qRever">Rever respostas</button><button class="elo" type="button" id="qRefazer">Refazer o diagnóstico</button></div>`;
   tela('resultado');teia={pontas:Object.keys(AREAS).flatMap(k=>itens.filter(e=>e.area===k)),principal:bem?null:ordem[0],bem,ini:0};
+  registrar();
   $('qRever').onclick=()=>{passo=etapas.length-1;pergunta();};
-  $('qRefazer').onclick=()=>{respostas=[];empresa=null;passo=0;pergunta();};
+  $('qRefazer').onclick=()=>{codigo=crypto.randomUUID();respostas=[];empresa=null;passo=0;pergunta();};
   entrar($('qResultado'));$('qResultado').querySelector('h1').focus({preventScroll:true});
 }
 /* A teia: um fio só passa pelas oito respostas. Começa embolado no centro e se abre até a nota de cada uma. */
@@ -748,12 +779,16 @@ function desenharTeia(t){
     return `<text class="${e.area===teia.principal?'forte':''}" text-anchor="${lado}" x="${f(x)}" y="${f(topo)}">${e.curto.map((s,j)=>`<tspan x="${f(x)}" dy="${j?18:0}">${s}</tspan>`).join('')}</text>`;}).join('');
   svg.innerHTML=`${base}<path class="volta${teia.bem?' solta':''}" d="${d}"/><path class="volta presa" d="${forte}"/>${nomes}`;
 }
+$('qForm').onsubmit=e=>{
+  e.preventDefault();const f=e.target,v=n=>f.elements[n].value.trim();
+  pessoa={nome:v('nome'),cargo:v('cargo'),negocio:v('negocio'),whatsapp:v('whatsapp'),autorizou:f.elements.autorizou.checked};pergunta();
+};
 $('qVoltar').onclick=()=>{if(travado)return;if(passo>0){passo--;pergunta();}else if(origem){history.back();setTimeout(()=>{if(aberto)location.hash='topo';},500);}else location.hash='topo';};
 /* Abre pelo endereço #diagnostico. Um link da página fecha e segue para a seção; o voltar devolve a pessoa ao ponto em que estava. */
 let clicado=null,origem=null;
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#"]');if(!a)return;
-  if(aberto&&a.classList.contains('pular')){e.preventDefault();(caixa.dataset.tela==='pergunta'?$('qTexto'):$('qResultado').querySelector('h1')).focus();return;}
+  if(aberto&&a.classList.contains('pular')){e.preventDefault();(caixa.dataset.tela==='contato'?$('qOla'):caixa.dataset.tela==='pergunta'?$('qTexto'):$('qResultado').querySelector('h1')).focus();return;}
   clicado=a;
 });
 function rota(){
